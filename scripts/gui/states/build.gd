@@ -13,6 +13,9 @@ var pointer_offset = -0.03
 var pointer: Spatial
 var sub_pointer: GeometryInstance
 
+# Road pointer mesh (shown when a road tool is selected)
+var road_pointer: MeshInstance
+
 var button_group: ButtonGroup
 
 var facility_functions: Facilities.FacilityFunctions = Facilities.FacilityFunctions.new()
@@ -26,16 +29,16 @@ var road_start_point: int = -1
 func _ready():
 	var build_buttons: Container = find_node("BuildButtons")
 	var road_buttons: Container = find_node("RoadButtons")
-	
+
 	indicator = RangeIndicator.new()
 	indicator.material_override = Materials.RANGE_BUILD
 	fsm.planet.add_child(indicator)
-	
+
 	cov_indicator = CoverageIndicator.new(48, fsm.planet.sky_geometry.radius)
 	cov_indicator.material_override = Materials.VERTEX_COLOR
 	cov_indicator.visible = false
 	fsm.planet.add_child(cov_indicator)
-	
+
 	pointer = Spatial.new()
 	fsm.planet.add_child(pointer)
 	sub_pointer = CSGTorus.new()
@@ -47,12 +50,28 @@ func _ready():
 	pointer.add_child(sub_pointer)
 	sub_pointer.translate(Vector3(0, 0, pointer_offset))
 	sub_pointer.rotate_x(deg2rad(-90))
-	
-	
+
+	# Road pointer: a flat quad showing the road/network icon
+	road_pointer = MeshInstance.new()
+	var quad = QuadMesh.new()
+	quad.size = Vector2(0.25, 0.25)
+	road_pointer.mesh = quad
+	var mat = SpatialMaterial.new()
+	mat.shading_mode = SpatialMaterial.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color.white
+	mat.flags_transparent = true
+	mat.flags_disable_ambient_light = true
+	road_pointer.material_override = mat
+	road_pointer.rotate_x(deg2rad(-90))
+	road_pointer.translate(Vector3(0, pointer_offset, 0))
+	road_pointer.visible = false
+	pointer.add_child(road_pointer)
+
+
 	button_group = ButtonGroup.new()
 	inspect_button.group = button_group
 	remove_button.group = button_group
-	
+
 	for fac in Facilities.FACILITY_ICONS:
 		if not Facilities.FACILITY_IN_CITY[fac]:
 			var button := FacilityButton.new()
@@ -67,7 +86,7 @@ func _ready():
 			
 			build_buttons.add_child(button)
 	
-	
+
 	for road in Network.TYPE_INFO:
 		var button := RoadButton.new()
 		button.mode = road
@@ -84,7 +103,7 @@ func _ready():
 		button.shortcut.shortcut = evt
 		
 		road_buttons.add_child(button)
-	
+
 	# warning-ignore:return_value_discarded
 	button_group.connect("pressed", self, "_on_tool_changed")
 	# warning-ignore:return_value_discarded
@@ -131,15 +150,24 @@ func get_road_tool():
 
 
 func set_pointer(facility_tool, road_tool):
+	# Clear any previous pointer children added to sub_pointer
 	for child in sub_pointer.get_children():
 		sub_pointer.remove_child(child)
 		child.queue_free()
-	
+
+	# Hide road pointer when not using a road tool
+	road_pointer.visible = false
+
 	var child: Spatial = null
 	if facility_tool != null:
 		child = load(Facilities.FACILITY_POINTERS[facility_tool]).instance()
 	elif road_tool != null:
-		return # TODO
+		# Show road pointer with the appropriate network icon
+		var icon_tex = Network.TYPE_ICONS[road_tool]
+		var mat = road_pointer.material_override as SpatialMaterial
+		mat.albedo_texture = icon_tex
+		road_pointer.visible = true
+		return
 	else:
 		return
 	
@@ -153,7 +181,7 @@ func move_pointer(node: int):
 	if node < 0:
 		pointer.visible = false
 		return
-	
+
 	var pos = fsm.planet.planet_data.get_position(node)
 	pointer.look_at_from_position(pos, 2 * pos, Vector3.UP)
 	
@@ -333,7 +361,7 @@ func _update_range(node: int):
 		_draw_range(node, radius)
 	else:
 		indicator.visible = false
-	
+
 	
 	if coverage > 0:
 		var pos = fsm.planet.planet_data.get_position(node)
