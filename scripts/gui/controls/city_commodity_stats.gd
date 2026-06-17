@@ -17,19 +17,21 @@ onready var sink_label: Control = find_node("SinkLabel")
 func _ready():
 	icon.hint_tooltip = Commodities.COMM_NAMES[commodity]
 	icon.texture = Commodities.COMM_ICONS[commodity]
+	production_bar.hint_tooltip = "%s: sending (capacity vs actual sent)" % Commodities.COMM_NAMES[commodity]
+	consumption_bar.hint_tooltip = "%s: receiving (demand vs actual received)" % Commodities.COMM_NAMES[commodity]
 
 
 func set_values(source: int, sent: int, received: int, sink: int):
 	var mx = max(source, sink)
 	production_bar.set_values(sent, source, mx)
 	consumption_bar.set_values(received, sink, mx)
-	
+
 	production_label.text = "%3d" % sent
 	source_label.text = "%3d" % source
-	
+
 	consumption_label.text = "%3d" % received
 	sink_label.text = "%3d" % sink
-	
+
 	if source + sent + received + sink == 0:
 		modulate = dim_color
 	else:
