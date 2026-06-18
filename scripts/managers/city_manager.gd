@@ -151,6 +151,7 @@ func post_update_city(city: City) -> float:
 					comm_produced[comm] -= realized_amount
 					if not planet.resources.has_resource(node, extract_resource):
 						planet.messages.add_message(node, "%s depleted in %s" % [Resources.RES_NAMES[extract_resource], StrUtil.bb_name(city)], Consts.MESSAGE_WARNING)
+						city.clear_land_use(node)
 	
 	var occupied = 0
 	for node in city.cells:
